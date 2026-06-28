@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For You ✨</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    <!-- Confetti Library -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        :root {
+            --bg: #0a0a0a; /* Midnight Black */
+            --primary: #d4af37; /* Luxury Gold */
+            --text: #ffffff;
+            --accent: #ff007a; /* Party Pink */
+        }
+
+        body, html {
+            margin: 0; padding: 0; height: 100%;
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+            text-align: center;
+        }
+
+        /* Sparkle Background */
+        #starfield {
+            position: fixed; inset: 0; pointer-events: none; z-index: 0;
+        }
+        .star {
+            position: absolute; background: white; border-radius: 50%;
+            opacity: 0; animation: twinkle var(--d) infinite;
+        }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0; transform: scale(0.5); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        /* Floating Balloons */
+        #balloon-container { position: fixed; inset: 0; pointer-events: none; z-index: 999; overflow: hidden; }
+        .balloon {
+            position: absolute; bottom: -100px; width: 40px; height: 55px;
+            border-radius: 50%; opacity: 0.8; animation: floatUp 7s linear forwards;
+        }
+        .balloon::after {
+            content: ''; position: absolute; bottom: -10px; left: 50%;
+            width: 2px; height: 30px; background: rgba(255,255,255,0.2);
+        }
+        @keyframes floatUp { to { transform: translateY(-120vh) rotate(15deg); } }
+
+        .hidden { display: none !important; }
+
+        /* Sections */
+        .section {
+            min-height: 100vh; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; padding: 20px;
+            position: relative; z-index: 10; animation: fadeIn 1s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Start Overlay */
+        #start-overlay {
+            position: fixed; inset: 0; background: var(--bg);
+            display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 5000;
+        }
+
+        #countdown-screen {
+            position: fixed; inset: 0; background: var(--bg);
+            display: flex; justify-content: center; align-items: center;
+            font-family: 'Playfair Display', serif; font-size: 10rem;
+            color: var(--primary); z-index: 2000; text-shadow: 0 0 20px var(--primary);
+        }
+
+        /* Cake Design */
+        .cake-box { position: relative; margin: 50px 0; cursor: pointer; filter: drop-shadow(0 0 15px rgba(212, 175, 55, 0.3)); }
+        .cake-design {
+            width: 180px; height: 110px; background: #2c2c2c;
+            border-radius: 10px 10px 0 0; border-bottom: 5px solid var(--primary);
+            border-top: 5px solid #3d3d3d;
+        }
+        .candle {
+            width: 10px; height: 40px; background: linear-gradient(to bottom, var(--primary), #b8860b);
+            position: absolute; top: -40px; left: 50%; transform: translateX(-50%); border-radius: 5px;
+        }
+        .flame {
+            width: 15px; height: 25px; background: #ffcc00; border-radius: 50% 50% 20% 20%;
+            position: absolute; top: -25px; left: 50%; transform: translateX(-50%);
+            box-shadow: 0 0 20px #ff6600, 0 0 40px #ffcc00; animation: flicker 0.1s infinite alternate;
+        }
+        @keyframes flicker { 
+            0% { transform: translateX(-50%) scale(1); } 
+            100% { transform: translateX(-50%) scale(1.1) rotate(2deg); } 
+        }
+
+        /* UI Elements */
+        .dialogue-text { font-family: 'Playfair Display', serif; font-size: 1.8rem; color: var(--primary); max-width: 700px; margin-bottom: 30px; }
+        
+        .option-card {
+            background: #1a1a1a; padding: 25px; border-radius: 20px;
+            border: 1px solid #333; cursor: pointer; transition: 0.3s; width: 140px;
+        }
+        .option-card:hover { border-color: var(--primary); transform: translateY(-10px); box-shadow: 0 10px 20px rgba(212,175,55,0.2); }
+        .option-card img { width: 70px; margin-bottom: 15px; border-radius: 50%; }
+
+        .archive-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; padding: 20px; }
+        .letter-card {
+            background: #1a1a1a; padding: 30px 20px; border-radius: 15px;
+            font-family: 'Playfair Display', serif; font-size: 1.2rem;
+            border: 1px solid var(--primary); cursor: pointer; transition: 0.4s;
+        }
+        .letter-card:hover { background: var(--primary); color: black; }
+
+        .btn {
+            background: var(--primary); color: black; border: none;
+            padding: 15px 40px; border-radius: 50px; font-weight: 600;
+            cursor: pointer; font-size: 1rem; transition: 0.3s;
+        }
+        .btn:hover { transform: scale(1.05); box-shadow: 0 0 15px var(--primary); }
+
+        .modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.9);
+            display: none; justify-content: center; align-items: center; z-index: 6000;
+            backdrop-filter: blur(8px);
+        }
+        .modal-content {
+            background: #1a1a1a; padding: 40px; border-radius: 20px;
+            border: 1px solid var(--primary); width: 85%; max-width: 450px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="starfield"></div>
+<div id="balloon-container"></div>
+
+<!-- Audio Assets -->
+<audio id="bg-music" loop>
+    <source src="https://assets.mixkit.co/music/preview/mixkit-happy-birthday-instrumental-155.mp3" type="audio/mpeg">
+</audio>
+<audio id="blow-sound"><source src="https://assets.mixkit.co/sfx/preview/mixkit-light-swoosh-1482.mp3" type="audio/mpeg"></audio>
+<audio id="magic-sound"><source src="https://assets.mixkit.co/sfx/preview/mixkit-magic-sparkle-whoosh-2350.mp3" type="audio/mpeg"></audio>
+<audio id="pop-sound"><source src="https://assets.mixkit.co/sfx/preview/mixkit-pop-click-single-1313.mp3" type="audio/mpeg"></audio>
+
+<!-- 0. START -->
+<div id="start-overlay">
+    <h1 style="font-family: 'Playfair Display'; color: var(--primary);">Something Special Awaits...</h1>
+    <p style="opacity: 0.7;">(Please turn your volume UP 🔊)</p>
+    <button class="btn" onclick="initExperience()">Enter ✨</button>
+</div>
+
+<!-- 1. COUNTDOWN -->
+<div id="countdown-screen" class="hidden">5</div>
+
+<!-- 2. CAKE -->
+<div id="section-1" class="section hidden">
+    <h1 class="dialogue-text" style="font-size: 3.5rem;">Happy Birthday! ✨</h1>
+    <p style="letter-spacing: 2px; opacity: 0.8;">MAKE A WISH & BLOW THE CANDLE</p>
+    <div class="cake-box" onclick="blowCandle()">
+        <div class="candle"><div id="flame" class="flame"></div></div>
+        <div class="cake-design"></div>
+    </div>
+</div>
+
+<!-- 3. GIFT SELECTION -->
+<div id="section-gift" class="section hidden">
+    <h2 class="dialogue-text">Kaya gift chahiye ap ko?</h2>
+    <div class="gift-container">
+        <div class="option-card" onclick="giftStep2('Ice cream')">
+            <img src="https://cdn-icons-png.flaticon.com/512/938/938063.png">
+            <p>Icecream</p>
+        </div>
+        <div style="width: 20px;"></div>
+        <div class="option-card" onclick="giftStep2('Rose')">
+            <img src="https://cdn-icons-png.flaticon.com/512/2934/2934815.png">
+            <p>A Rose</p>
+        </div>
+    </div>
+</div>
+
+<!-- 4. PRANK -->
+<div id="section-prank" class="section hidden">
+    <p id="prank-text" class="dialogue-text"></p>
+    
+    <div id="cake-color-div" class="hidden">
+        <p>Blue chahiye ya Pink?</p>
+        <div class="gift-container" style="gap:15px;">
+            <button class="btn" style="background: #a2d2ff;" onclick="cakeColor('Blue')">Blue</button>
+            <button class="btn" style="background: #ffafcc;" onclick="cakeColor('Pink')">Pink</button>
+        </div>
+    </div>
+
+    <div id="final-choice-div" class="hidden">
+        <p class="dialogue-text">Wait... cake chahiye ya kuch bhi nahi?</p>
+        <div class="gift-container" style="gap:15px;">
+            <button class="btn" onclick="finalLogic('cake')">Cake Chahiye</button>
+            <button class="btn" style="background:transparent; border: 1px solid white; color:white;" onclick="finalLogic('nothing')">Kuch bhi nahi</button>
+        </div>
+    </div>
+</div>
+
+<!-- 5. ARCHIVE -->
+<div id="section-archive" class="section hidden">
+    <p style="max-width: 600px; font-style: italic; margin-bottom: 40px; color: var(--primary);">
+        "Ap ko pechlay 4 saalo say wish nhi kiya birthday or ye 5 saal ha ap kay har saal ka birthday wish sambhal kr rakhi thi"
+    </p>
+    <div class="archive-grid">
+        <div class="letter-card" onclick="showLetter('2022', 'Happy Birthday 2022! You were missed.')">2022</div>
+        <div class="letter-card" onclick="showLetter('2023', 'Happy Birthday 2023! Hope it was special.')">2023</div>
+        <div class="letter-card" onclick="showLetter('2024', 'Happy Birthday 2024! Always thinking of you.')">2024</div>
+        <div class="letter-card" onclick="showLetter('2025', 'Happy Birthday 2025! This is your year.')">2025</div>
+        <div class="letter-card" style="grid-column: span 2;" onclick="showLetter('2026', 'Happy Birthday 2026! Let\'s make memories.')">2026</div>
+    </div>
+</div>
+
+<div id="letterModal" class="modal" onclick="this.style.display='none'">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <h2 id="modalYear" style="color: var(--primary); font-family: 'Playfair Display';"></h2>
+        <p id="modalBody" style="line-height: 1.6;"></p>
+        <button class="btn" onclick="document.getElementById('letterModal').style.display='none'">Close</button>
+    </div>
+</div>
+
+<script>
+    const bgMusic = document.getElementById('bg-music');
+    const blowSound = document.getElementById('blow-sound');
+    const magicSound = document.getElementById('magic-sound');
+    const popSound = document.getElementById('pop-sound');
+
+    // Generate Stardust Background
+    function createStars() {
+        const field = document.getElementById('starfield');
+        for(let i=0; i<80; i++) {
+            let star = document.createElement('div');
+            star.className = 'star';
+            let size = Math.random() * 3 + 'px';
+            star.style.width = size;
+            star.style.height = size;
+            star.style.left = Math.random() * 100 + 'vw';
+            star.style.top = Math.random() * 100 + 'vh';
+            star.style.setProperty('--d', (Math.random() * 3 + 2) + 's');
+            star.style.animationDelay = Math.random() * 5 + 's';
+            field.appendChild(star);
+        }
+    }
+    createStars();
+
+    function initExperience() {
+        // Unlock audio for mobile
+        [bgMusic, blowSound, magicSound, popSound].forEach(s => {
+            s.play(); s.pause(); s.currentTime = 0;
+        });
+
+        document.getElementById('start-overlay').classList.add('hidden');
+        document.getElementById('countdown-screen').classList.remove('hidden');
+        
+        let count = 5;
+        const timer = setInterval(() => {
+            count--;
+            popSound.play();
+            document.getElementById('countdown-screen').innerText = count;
+            if(count === 0) {
+                clearInterval(timer);
+                document.getElementById('countdown-screen').classList.add('hidden');
+                document.getElementById('section-1').classList.remove('hidden');
+                bgMusic.volume = 0.5;
+                bgMusic.play();
+            }
+        }, 1000);
+    }
+
+    function createBalloons() {
+        const container = document.getElementById('balloon-container');
+        const colors = ['#d4af37', '#ff007a', '#00f2ff', '#ffffff'];
+        for(let i=0; i<15; i++) {
+            setTimeout(() => {
+                let b = document.createElement('div');
+                b.className = 'balloon';
+                b.style.left = Math.random() * 90 + 'vw';
+                b.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                container.appendChild(b);
+            }, i * 500);
+        }
+    }
+
+    function blowCandle() {
+        blowSound.play();
+        document.getElementById('flame').classList.add('hidden');
+        setTimeout(() => {
+            magicSound.play();
+            createBalloons();
+            // Golden confetti
+            confetti({ particleCount: 200, spread: 80, origin: { y: 0.6 }, colors: ['#d4af37', '#ffffff', '#ffcc00'] });
+        }, 400);
+        setTimeout(() => {
+            document.getElementById('section-1').classList.add('hidden');
+            document.getElementById('section-gift').classList.remove('hidden');
+        }, 4000);
+    }
+
+    function giftStep2(item) {
+        popSound.play();
+        document.getElementById('section-gift').classList.add('hidden');
+        document.getElementById('section-prank').classList.remove('hidden');
+        document.getElementById('prank-text').innerText = "Yr Lahore say atay atay ye " + item + " to kharab ho jaye ga to is ko cancel krtay, ek cake kr letay.";
+        setTimeout(() => { document.getElementById('cake-color-div').classList.remove('hidden'); }, 3000);
+    }
+
+    function cakeColor(color) {
+        popSound.play();
+        document.getElementById('cake-color-div').classList.add('hidden');
+        document.getElementById('prank-text').innerText = "Yr ap nay kaha tha ap ko koi gift nhi chahiye ab cake select kr rahay ha ap!";
+        setTimeout(() => { document.getElementById('final-choice-div').classList.remove('hidden'); }, 3000);
+    }
+
+    function finalLogic(choice) {
+        popSound.play();
+        let text = choice === 'nothing' ? "Asa to nhi hota na ap ki birthday ha ma kuch do na..." : "Ap nay kaha tha kuch nhi chahiye phr cake select kr rahay ha ap 😂";
+        document.getElementById('final-choice-div').classList.add('hidden');
+        document.getElementById('prank-text').innerText = text;
+        setTimeout(() => {
+            document.getElementById('prank-text').innerText = "Ap nay apna cake order kr diya ha subha tk wo ap kay pass ponch jaye ga 🎂";
+            magicSound.play();
+            confetti({ particleCount: 200, spread: 100, colors: ['#ff007a', '#d4af37'] });
+            setTimeout(() => {
+                document.getElementById('prank-text').innerText = "Kasa laga mera masak? 😜";
+                setTimeout(() => {
+                    document.getElementById('section-prank').classList.add('hidden');
+                    document.getElementById('section-archive').classList.remove('hidden');
+                }, 3000);
+            }, 3000);
+        }, 3000);
+    }
+
+    function showLetter(year, content) {
+        popSound.play();
+        document.getElementById('modalYear').innerText = year;
+        document.getElementById('modalBody').innerText = content;
+        document.getElementById('letterModal').style.display = 'flex';
+    }
+</script>
+</body>
+</html>
